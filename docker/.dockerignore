@@ -1,0 +1,54 @@
+# Secrets & Logs
+.env
+*.env
+logs/
+*.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+
+# Git
+.git/
+.gitignore
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Data / media (not needed in production image)
+dataset/
+preprocessed_data/
+crowd_video.mp4
+*.mp4
+
+# Results & EDA (optional – remove line to include)
+results/
+Eda/
+
+# DevOps tooling (not part of application image)
+terraform/
+ansible/
+nagios/
+docs/
+docker/
+Jenkinsfile
+README.md
+*.md
+
+# Terraform state
+*.tfstate
+*.tfstate.backup
+.terraform/
+

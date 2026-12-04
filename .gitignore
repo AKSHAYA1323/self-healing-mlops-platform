@@ -1,0 +1,52 @@
+
+# Python & Virtual Env
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+
+# Datasets & Media Files
+dataset/
+preprocessed_data/
+crowd_video.mp4
+*.mp4
+
+# OS / Editor Files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Terraform
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.backup
+terraform/.terraform.lock.hcl
+terraform/crash.log
+
+# Environment & Secrets
+.env
+*.env
+docker/.env
+
+# Ansible
+ansible/*.retry
+
+# Pytest
+.pytest_cache/
+htmlcov/
+.coverage
+
+# Logs & Runtime State
+logs/
+*.log
+
+# Large Binary Weights / Optional
+# (kept <100MB, models/ tracked so repo is runnable)
+
+# Jenkins
+.venv/

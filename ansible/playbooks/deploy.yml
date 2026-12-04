@@ -1,0 +1,109 @@
+---
+# ─────────────────────────────────────────────────────────────
+#  deploy.yml – Build, deploy, and verify the MLOps API
+# ─────────────────────────────────────────────────────────────
+- name: Deploy DeepVision MLOps API
+  hosts: mlops_servers
+  become: true
+  vars:
+    project_root: "{{ ansible_env.HOME }}/deepVision_crowd_monitor"
+    image_name: "deepvision-mlops"
+    image_tag: "latest"
+    container_name: "deepvision-mlops"
+    host_port: 8000
+    container_port: 8000
+    health_url: "http://localhost:{{ host_port }}/health"
+
+  tasks:
+    # ── 1. Ensure Docker is installed ──────────────────────────
+    - name: Install prerequisite packages
+      ansible.builtin.apt:
+        name:
+          - apt-transport-https
+          - ca-certificates
+          - curl
+          - gnupg
+          - lsb-release
+          - python3-pip
+        state: present
+        update_cache: true
+
+    - name: Add Docker GPG key
+      ansible.builtin.apt_key:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        state: present
+
+    - name: Add Docker repository
+      ansible.builtin.apt_repository:
+        repo: "deb [arch=amd64] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable"
+        state: present
+
+    - name: Install Docker Engine
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+        state: present
+        update_cache: true
+
+    - name: Ensure Docker service is running
+      ansible.builtin.systemd:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Install Docker SDK for Python (for ansible docker modules)
+      ansible.builtin.pip:
+        name: docker
+        state: present
+
+    # ── 2. Build the Docker image ─────────────────────────────
+    - name: Build the MLOps Docker image
+      community.docker.docker_image:
+        name: "{{ image_name }}"
+        tag: "{{ image_tag }}"
+        source: build
+        build:
+          path: "{{ project_root }}"
+          dockerfile: "docker/Dockerfile"
+          pull: false
+        state: present
+        force_source: true
+
+    # ── 3. Stop any existing container ────────────────────────
+    - name: Remove old container (if exists)
+      community.docker.docker_container:
+        name: "{{ container_name }}"
+        state: absent
+      ignore_errors: true
+
+    # ── 4. Run the new container ──────────────────────────────
+    - name: Start MLOps API container
+      community.docker.docker_container:
+        name: "{{ container_name }}"
+        image: "{{ image_name }}:{{ image_tag }}"
+        state: started
+        restart_policy: unless-stopped
+        ports:
+          - "{{ host_port }}:{{ container_port }}"
+        env:
+          PYTHONUNBUFFERED: "1"
+
+    # ── 5. Wait for service to become healthy ─────────────────
+    - name: Wait for /health to return 200
+      ansible.builtin.uri:
+        url: "{{ health_url }}"
+        method: GET
+        status_code: 200
+      register: health_result
+      retries: 10
+      delay: 5
+      until: health_result.status == 200
+
+    - name: Report deployment success
+      ansible.builtin.debug:
+        msg: >
+          ✅ Deployment complete – {{ container_name }} is healthy
+          at {{ health_url }}
+

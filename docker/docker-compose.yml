@@ -1,0 +1,42 @@
+# ─────────────────────────────────────────────────────────────
+#  Docker Compose – local development / integration testing
+# ─────────────────────────────────────────────────────────────
+version: "3.9"
+
+services:
+  mlops-api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: deepvision-mlops:latest
+    container_name: deepvision-mlops
+    ports:
+      - "${HOST_PORT:-8000}:8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    environment:
+      - PYTHONUNBUFFERED=1
+      - JENKINS_URL=${JENKINS_URL:-http://host.docker.internal:8080}
+      - JENKINS_USER=${JENKINS_USER:-akshaya}
+      - JENKINS_API_TOKEN=${JENKINS_API_TOKEN:-}
+      - JENKINS_JOB_NAME=${JENKINS_JOB_NAME:-DeepVision-MLOps-Pipeline}
+      - DOCKER_CONTAINER_NAME=deepvision-mlops
+    volumes:
+      - model-weights:/app/models
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - mlops-net
+
+networks:
+  mlops-net:
+    driver: bridge
+
+volumes:
+  model-weights:
+    driver: local
+
