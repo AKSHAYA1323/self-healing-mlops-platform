@@ -42,7 +42,9 @@ terraform/
 ansible/
 nagios/
 docs/
-docker/
+docker/Dockerfile
+docker/docker-compose.yml
+docker/.dockerignore
 Jenkinsfile
 README.md
 *.md

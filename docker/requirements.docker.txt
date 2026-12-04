@@ -1,0 +1,17 @@
+fastapi
+uvicorn
+python-multipart
+requests
+docker
+numpy
+pandas
+scipy
+scikit-learn
+scikit-image
+joblib
+pillow
+pillow-heif
+pillow-avif-plugin
+opencv-python-headless
+pytest
+httpx
