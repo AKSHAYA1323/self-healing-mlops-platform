@@ -24,20 +24,10 @@ resource "docker_network" "mlops_net" {
   driver = "bridge"
 }
 
-# ── Docker Image (build from Dockerfile) ─────────────────────
+# ── Docker Image (uses locally built deepvision-mlops image) ───
 resource "docker_image" "mlops_api" {
-  name = "${var.image_name}:${var.image_tag}"
-
-  build {
-    context    = var.project_root
-    dockerfile = "docker/Dockerfile"
-    tag        = ["${var.image_name}:${var.image_tag}"]
-  }
-
-  # Rebuild when the Dockerfile changes
-  triggers = {
-    dockerfile_hash = filemd5("${var.project_root}/docker/Dockerfile")
-  }
+  name         = "${var.image_name}:${var.image_tag}"
+  keep_locally = true
 }
 
 # ── Docker Volume for model weights ──────────────────────────
@@ -69,6 +59,18 @@ resource "docker_container" "mlops_api" {
     container_path = "/var/run/docker.sock"
   }
 
+  volumes {
+    host_path      = "${var.project_root}/terraform"
+    container_path = "/app/terraform"
+    read_only      = true
+  }
+
+  volumes {
+    host_path      = "${var.project_root}/ansible"
+    container_path = "/app/ansible"
+    read_only      = true
+  }
+
   restart = "unless-stopped"
 
   env = [
@@ -81,7 +83,7 @@ resource "docker_container" "mlops_api" {
   ]
 
   healthcheck {
-    test         = ["CMD", "curl", "-f", "http://localhost:8000/health"]
+    test         = ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
     interval     = "30s"
     timeout      = "5s"
     start_period = "15s"
